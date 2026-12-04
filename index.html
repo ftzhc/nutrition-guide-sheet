@@ -415,7 +415,9 @@ textarea {
   font-size: 11.5pt;
   margin: 0 0 1.5mm;
 }
-.notices .notice + .notice { margin-top: 1mm; }
+.notices .notice-line + .notice-line { margin-top: 0.6mm; }
+.notices .notice-line .bul { color: #666; }
+.notices .notice-line .consult { margin-left: 0; }
 
 /* スタッフのひとこと */
 .staff {
@@ -554,7 +556,7 @@ textarea {
             <span>月経がある</span>
           </label>
         </div>
-        <p class="hint">鉄の推奨量が変わります。</p>
+        <p class="hint">鉄の推奨量が変わります。65歳以上の方は、月経のない方の値で表示します。</p>
       </fieldset>
 
       <fieldset>
@@ -575,7 +577,7 @@ textarea {
 
 <footer class="app-footer no-print">
   <div>最終更新日：<span id="last-updated"></span>　／　<span class="status">医師・管理栄養士確認：<span id="review-status"></span></span></div>
-  <div>この画面の文章・数字はすべて下書きです。公開前に医師・管理栄養士が確認してください。数字は日本の主な診療ガイドラインと「日本人の食事摂取基準」を参考にした一般的な値です。</div>
+  <div>この画面の文章・数字はすべて下書きです。公開前に医師・管理栄養士が確認してください。数字は日本の主な診療ガイドラインと「日本人の食事摂取基準（2025年版）」を参考にした一般的な値です。</div>
 </footer>
 
 <script>
@@ -604,24 +606,41 @@ textarea {
 const DATA = {
   clinicName: '福岡天神頭痛と肺のクリニック',
   sheetTitle: 'あなたの食事のポイント',
-  lastUpdated: '2026-11-05',   // 最終更新日（直したら書きかえてください）
+  lastUpdated: '2026-12-04',   // 最終更新日（直したら書きかえてください）
   reviewStatus: '未',          // 医師・管理栄養士の確認：「未」→ 確認がすんだら「済」に
   maxPoints: 5,                // 大事なポイントの最大数
   maxFoods: 8,                 // 控えたい食品・とりたい食品の各列の最大数
   footerMessage: 'わからないことは、次の受診のときにおたずねください。',
 
-  /* ---- 身体活動量とエネルギー係数（kcal／目標体重1kgあたり）---- 糖尿病治療ガイド */
+  /* ---- 身体活動量とエネルギー係数（kcal／目標体重1kgあたり）---- 糖尿病診療ガイドライン2024
+   *   軽い労作 25〜30／普通の労作 30〜35／重い労作 35〜。
+   *   「立ち仕事」は、ガイドラインの旧版で「普通の労作」の例でした。 */
   activity: [
-    { id: 'low',  label: 'ほとんど座っている',                 short: '座っていることが多い', min: 25, max: 30 },
-    { id: 'mid',  label: '座る仕事が中心だが、通勤や家事で動く', short: 'ふつう',             min: 30, max: 35 },
-    { id: 'high', label: '立ち仕事や力仕事が多い',             short: 'よく動く',           min: 35, max: null }, // 上限なし（35kcal以上）
+    { id: 'low',  label: 'ほとんど座っている',                                   short: '座っていることが多い', min: 25, max: 30 },
+    { id: 'mid',  label: '座る仕事が中心だが、通勤・家事・軽い運動で動く（立ち仕事もここ）', short: 'ふつう',             min: 30, max: 35 },
+    { id: 'high', label: '力仕事が多い、または活発な運動の習慣がある',               short: 'よく動く',           min: 35, max: null }, // 上限なし（35kcal以上）
   ],
 
-  /* ---- 目標体重：身長(m)² × 係数 ---- 糖尿病治療ガイド */
+  /* ---- 目標体重：身長(m)² × 係数 ---- 糖尿病診療ガイドライン2024 */
   targetWeight: {
     ageCut: 65,          // この年齢以上は幅（22〜25）で出す
     young: [22, 22],     // 65歳未満
     old:   [22, 25],     // 65歳以上
+    oldOldAge: 75,       // この年齢以上は、下の注意を目標体重の行に出す
+    oldOldNote: '75歳以上は今の体重もふまえて医師が判断',
+  },
+
+  /* ---- 65歳以上の方への配慮（フレイルの予防）----
+   *   日本人の食事摂取基準（2025年版）の「目標とするBMI」（65歳以上は 21.5〜24.9）、
+   *   高齢者肥満症診療ガイドライン2018、糖尿病診療ガイドライン2024 を参考にしています。 */
+  elderly: {
+    age: 65,             // この年齢以上で、下の表示が出ます
+    oldOldAge: 75,       // この年齢以上は、体重を減らす目安を出さず「医師と相談」にします
+    bmiLow: 21.5,        // 65歳以上の「目標とするBMI」の下限。これより低いと「やせすぎに注意」を出します
+    bmiNote: '65歳以上の目安は 21.5〜24.9',
+    // 下の一言は、体重のポイント（65歳以上向けの文章）が紙に出ていないときだけ出します（同じ内容を2回書かないため）
+    notice: '65歳以上の方へ：無理にやせると筋肉や骨が弱り、転倒や骨折のもとになります（フレイル）。たんぱく質のおかずを毎食とり、体を動かしましょう。',
+    kidneyNotice: '65歳以上の方へ：無理にやせると筋肉や骨が弱り、転倒や骨折のもとになります（フレイル）。食事を抜かず、体を動かしましょう。',
   },
 
   /* ---- BMI の区分 ---- 日本肥満学会 */
@@ -649,36 +668,56 @@ const DATA = {
     },
     alcohol: {
       title: 'お酒は控えめに',
-      body: '1日の目安はビール中びん1本（500mL）か日本酒1合くらいまで。女性はその半分くらい。週に2日はお酒を飲まない日をつくりましょう。',
-      bodyMale: '1日の目安はビール中びん1本（500mL）か日本酒1合くらいまで。週に2日はお酒を飲まない日をつくりましょう。',      // 男性のとき
-      bodyFemale: '1日の目安はビール中びん半分（250mL）か日本酒半合くらいまで。週に2日はお酒を飲まない日をつくりましょう。',   // 女性のとき
+      body: '1日にビール中びん1本（500mL）か日本酒1合の、どちらか1つまで。女性はその半分まで。週に2日くらいは飲まない日をつくりましょう。',
+      bodyMale: '1日にビール中びん1本（500mL）か日本酒1合の、どちらか1つまで。週に2日くらいは飲まない日をつくりましょう。',      // 男性のとき
+      bodyFemale: '1日にビール中びん半分（250mL）か日本酒半合の、どちらか1つまで。週に2日くらいは飲まない日をつくりましょう。',   // 女性のとき
     },
     sweets: {
       title: '甘い飲み物・お菓子を控えましょう',
-      body: 'ジュース・清涼飲料・加糖のコーヒーや紅茶・スポーツドリンクは、血糖や尿酸を上げやすいので控えます。のどがかわいたら水やお茶を。お菓子は量と回数を決めて。',
+      body: 'ジュース・清涼飲料・砂糖入りのコーヒーや紅茶・スポーツドリンクは、血糖や尿酸を上げやすいので控えます。のどがかわいたら水やお茶を。お菓子は量と回数を決めましょう。',
     },
     fiber: {
       title: '食物繊維をしっかり（{value}）',
       body: '野菜・海藻・きのこ・豆・玄米や麦ごはんなどに多く含まれます。血糖やコレステロールの上がりすぎをおさえ、おなかの調子も整えます。',
       kidneyBody: '豆・玄米や麦ごはん・海藻・きのこなどに多く含まれます。腎臓の病気があるときは、野菜・果物のとり方（カリウム）を医師・管理栄養士に相談してください。',
     },
-    // 体重のポイントは、BMI によって文章が変わります
+    // 体重のポイントは、BMI と年齢によって文章が変わります
+    //   {kg} は、今の体重から計算した「減らす量の目安」に置きかわります
     weight: {
       title: '適正な体重に近づけましょう',
       body: '体重が適正に近づくと、血圧・血糖・コレステロール・尿酸の値がよくなりやすくなります。',
-      titleHigh: '体重を少し減らしましょう',   // BMI 25以上
-      bodyHigh: '体重が減ると、血圧・血糖・コレステロール・尿酸の値がよくなりやすくなります。まず今の体重の3〜5%（約{kg}）を目標に、1か月に1〜2kgのペースでゆっくり減らしましょう。',
-      titleNormal: '今の体重を保ちましょう',   // BMI 18.5〜25
+      // --- BMI 25以上・65歳未満 --- 肥満症診療ガイドライン2022（3〜6か月で3%以上。BMI 35以上は5〜10%）
+      titleHigh: '体重を少し減らしましょう',
+      bodyHigh: '体重が減ると、血圧・血糖・コレステロール・尿酸の値がよくなりやすくなります。まず3〜6か月かけて、今の体重の3〜5%（約{kg}）をゆっくり減らしましょう。急ぐ必要はありません。',
+      highPercent: [3, 5],          // 減らす量の目安（今の体重の何%か）
+      veryHighBmi: 35,              // この BMI 以上は、下の文章と割合を使います
+      bodyVeryHigh: '体重が減ると、血圧・血糖・コレステロール・尿酸の値がよくなりやすくなります。まず3〜6か月かけて、今の体重の5〜10%（約{kg}）をゆっくり減らしましょう。目標は医師と相談して決めます。',
+      veryHighPercent: [5, 10],
+      // --- BMI 25以上・65〜74歳 --- 高齢者肥満症診療ガイドライン2018
+      titleHighOld: '体重は、ゆっくり少しずつ減らしましょう',
+      bodyHighOld: '目安は、3〜6か月で今の体重の3%くらい（約{kg}）です。食事だけで急に減らすと、筋肉や骨が弱り、転倒や骨折のもとになります（フレイル）。たんぱく質のおかずをとり、運動もいっしょに行いましょう。',
+      kidneyBodyHighOld: '目安は、3〜6か月で今の体重の3%くらい（約{kg}）です。食事だけで急に減らすと、筋肉や骨が弱り、転倒や骨折のもとになります（フレイル）。食事の内容は医師の指示に従い、運動もいっしょに行いましょう。',
+      highOldPercent: [3, 3],
+      // --- BMI 25以上・75歳以上（「相談」の印がつきます） ---
+      titleHighOldOld: '無理にやせず、筋肉を保ちましょう',
+      bodyHighOldOld: '75歳以上の方は、無理にやせると筋肉や骨が弱り、転倒や骨折のもとになります（フレイル）。体重を減らすかどうかは、医師と相談して決めましょう。たんぱく質のおかずを毎食とり、体を動かしましょう。',
+      kidneyBodyHighOldOld: '75歳以上の方は、無理にやせると筋肉や骨が弱り、転倒や骨折のもとになります（フレイル）。体重を減らすかどうかは、医師と相談して決めましょう。食事を抜かず、体を動かしましょう。',
+      // --- BMI 18.5〜25 ---
+      titleNormal: '今の体重を保ちましょう',
       bodyNormal: '今の体重は適正の範囲です。体重が増えないように、今の食事の量を保ちましょう。',
-      titleLow: 'やせすぎに注意し、体重を保ちましょう',  // BMI 18.5未満
+      // --- BMI 18.5未満 ---
+      titleLow: 'やせすぎに注意し、体重を保ちましょう',
       bodyLow: '体重が減ると体力や抵抗力が落ちます。3食しっかり食べて、体重が減らないようにしましょう。',
+      // --- 65歳以上で BMI 21.5未満（elderly.bmiLow）---
+      titleThinOld: 'やせすぎに注意し、しっかり食べましょう',
+      bodyThinOld: '65歳以上の方は、やせると筋肉や体力が落ち、転倒や骨折をしやすくなります（フレイル）。BMIは21.5以上が目安です。食事を抜かず、主食とおかずをしっかり食べましょう。',
     },
   },
 
   /* ---- 病名ごとの内容 ---- */
   diseases: {
 
-    /* ================= 高血圧症 ================= 高血圧治療ガイドライン2019 */
+    /* ================= 高血圧症 ================= 高血圧管理・治療ガイドライン2025（JSH2025） */
     htn: {
       name: '高血圧症',
       targets: [
@@ -689,7 +728,7 @@ const DATA = {
         { use: 'salt', priority: 100 },
         { key: 'htn_veg', priority: 70, kidneyHide: true,
           title: '野菜・果物をとりましょう',
-          body: '野菜は毎食、果物は1日1回を目安に。野菜・果物に多いカリウムが、体の中の余分な塩分を出すのを助けます。' },
+          body: '野菜は毎食、果物は1日に片手にのる量を目安に。野菜・果物に多いカリウムが、体の中の余分な塩分を出すのを助けます。' },
         { use: 'weight', priority: 60 },
         { use: 'alcohol', priority: 55 },
       ],
@@ -700,10 +739,10 @@ const DATA = {
         { key: 'salty_snacks', priority: 60, text: 'せんべい・スナック菓子など塩味のお菓子' },
       ],
       take: [
-        { key: 'vegetables', priority: 90, kidneyHide: true, text: '野菜（1日350gが目安。毎食、両手1杯分）' },
+        { key: 'vegetables', priority: 90, kidneyHide: true, text: '野菜（1日350gが目安。毎食、両手1杯分くらい）' },
         { key: 'fish', priority: 70, text: '魚（特にさば・いわしなどの青魚）' },
         { key: 'flavor', priority: 65, text: 'だし・酢・レモン・香辛料（塩の代わりに）' },
-        { key: 'fruit', priority: 60, kidneyHide: true, text: '果物（1日1回、適量）' },
+        { key: 'fruit', priority: 60, kidneyHide: true, text: '果物（1日に片手にのる量くらい）' },
         { key: 'soy', priority: 58, text: '豆腐・納豆などの大豆製品' },
       ],
     },
@@ -711,6 +750,15 @@ const DATA = {
     /* ================= 脂質異常症 ================= 動脈硬化性疾患予防ガイドライン2022 */
     dl: {
       name: '脂質異常症',
+      // 飽和脂肪酸の目安（g）。ガイドラインは「エネルギーの7%未満」だけを示しています。
+      // g は、このツールが「1日のエネルギー × 7% ÷ 9kcal」で計算した目安です。
+      satfat: {
+        percent: 7, kcalPerGram: 9,
+        label: '飽和脂肪酸\n（動物性の脂）',
+        note: 'エネルギーの7%未満から計算。肉の脂身・バター・生クリームなどの脂',
+        valueNoEnergy: 'エネルギーの7%未満',
+        noteNoEnergy: '年齢・身長・身体活動量を入れると、gの目安を表示します',
+      },
       targets: [
         { key: 'cholesterol', label: 'コレステロール', value: '1日 200mg未満（LDLコレステロールが高い場合）', note: '卵1個で約185mg', strictness: 1 },
         { key: 'fiber', label: '食物繊維', value: '1日 25g以上', strictness: 1 },
@@ -723,7 +771,7 @@ const DATA = {
           body: '上の「1日のエネルギー量」を目安に。主食は毎食こぶし1つ分くらい、揚げ物や菓子は回数を決めましょう。' },
         { key: 'dl_satfat', priority: 85,
           title: '脂の多い肉・バター・生クリームを控え、魚・大豆製品を',
-          body: '肉は脂の少ない部位（もも・ヒレ、鶏むね皮なし）を選び、週に3回以上は魚を主菜に。飽和脂肪酸（動物性の脂）を減らすとLDLコレステロールが下がります。' },
+          body: '肉は脂の少ない部位（もも・ヒレ、鶏むね皮なし）を選び、魚をおかずにする日を増やしましょう（目安：週に3回以上）。飽和脂肪酸（動物性の脂）を減らすとLDLコレステロールが下がります。' },
         { use: 'fiber', priority: 70 },
         { use: 'weight', priority: 55 },
         { key: 'dl_japanese', priority: 50,
@@ -738,26 +786,27 @@ const DATA = {
         { key: 'fatty_meat', priority: 90, text: '脂の多い肉（バラ肉・ひき肉・ベーコン・鶏皮）' },
         { key: 'butter_cream', priority: 85, text: 'バター・生クリーム・ラード' },
         { key: 'dl_liver_roe', priority: 75, text: 'レバー・魚卵・うに（コレステロールが多い）' },
-        { key: 'dl_egg', priority: 70, text: '卵のとりすぎ（1日1個までを目安に）' },
+        { key: 'dl_egg', priority: 70, text: '卵のとりすぎ（LDLコレステロールが高い方は、回数を医師に相談）' },
         { key: 'pastry', priority: 65, text: '菓子パン・洋菓子・スナック菓子' },
-        { key: 'sweet_drinks', priority: 60, text: '甘い飲み物（ジュース・清涼飲料・加糖コーヒー）' },
+        { key: 'sweet_drinks', priority: 60, text: '甘い飲み物（ジュース・清涼飲料・砂糖入りコーヒー）' },
       ],
       take: [
         { key: 'fish', priority: 95, text: '魚（特にさば・いわし・さんまなどの青魚）' },
         { key: 'soy', priority: 90, text: '豆腐・納豆・豆乳などの大豆製品' },
-        { key: 'vegetables', priority: 85, kidneyHide: true, text: '野菜・海藻・きのこ（毎食、両手1杯分）' },
+        { key: 'vegetables', priority: 85, kidneyHide: true, text: '野菜・海藻・きのこ（毎食、両手1杯分くらい）' },
         { key: 'whole_grain', priority: 70, text: '玄米・麦ごはん・全粒粉パン' },
         { key: 'fruit', priority: 50, kidneyHide: true, text: '果物は適量（1日 みかん2個かりんご半分くらい）' },
         { key: 'veg_oil', priority: 45, text: '油は植物油（オリーブ油・なたね油など）を少量' },
       ],
     },
 
-    /* ================= 2型糖尿病 ================= 糖尿病診療ガイドライン2024・糖尿病治療ガイド */
+    /* ================= 2型糖尿病 ================= 糖尿病診療ガイドライン2024、日本糖尿病学会「健康食スタートブック」、日本人の食事摂取基準（2025年版） */
     dm: {
       name: '2型糖尿病',
       targets: [
         { key: 'fiber', label: '食物繊維', value: '1日 20g以上', strictness: 2 },
-        { key: 'salt', label: '食塩', value: '1日 男性7.5g未満・女性6.5g未満', note: '血圧が高い場合は6g未満', strictness: 2 },
+        { key: 'salt', label: '食塩', value: '1日 男性7.5g未満・女性6.5g未満', note: '高血圧のある方は6g未満', strictness: 2,
+          kidneyValue: '1日 6g未満', kidneyNote: '腎臓の病気があるため。くわしい量は医師の指示に従ってください' },
       ],
       points: [
         { key: 'dm_balance', priority: 95,
@@ -768,17 +817,19 @@ const DATA = {
           body: '食事を抜いたり、まとめて食べたりすると血糖が上がりやすくなります。なるべく決まった時間に、よくかんでゆっくり食べましょう。' },
         { key: 'dm_veg_first', priority: 80,
           title: '野菜から先に食べる',
-          body: '食事のはじめに野菜・海藻・きのこを食べると、食後の血糖の上がり方がゆるやかになります。' },
+          body: '野菜・海藻・きのこを先に、次におかず、最後にごはんなどの主食を食べると、食後の血糖の上がり方がゆるやかになります。' },
         { use: 'sweets', priority: 75 },
         { use: 'fiber', priority: 65 },
         { use: 'weight', priority: 50 },
       ],
       avoid: [
-        { key: 'sweet_drinks', priority: 95, text: '甘い飲み物（ジュース・清涼飲料・加糖コーヒー）' },
+        { key: 'sweet_drinks', priority: 95, text: '甘い飲み物（ジュース・清涼飲料・砂糖入りコーヒー）' },
         { key: 'sweets', priority: 90, text: 'お菓子・菓子パン・アイス（量と回数を決めて）' },
         { key: 'large_portion', priority: 70, text: 'ごはん・めんの大盛り・おかわり' },
+        // 糖質の「1日130g」は、研究でよく使われる「糖質制限」の境目です（くわしくは CHECKLIST.md）
+        { key: 'self_restriction', priority: 65, text: '自分の判断で主食をぬくこと（糖質は1日130g以上が目安。ごはんなら毎食1杯）' },
         { key: 'fried', priority: 60, text: '揚げ物のとりすぎ' },
-        { key: 'fruit_excess', priority: 50, text: '果物のとりすぎ（1日1回、片手にのる量まで）' },
+        { key: 'fruit_excess', priority: 50, text: '果物のとりすぎ（1日に片手にのる量まで）' },
       ],
       take: [
         { key: 'vegetables', priority: 95, kidneyHide: true, text: '野菜・海藻・きのこ（毎食、両手1杯分を目安に）' },
@@ -788,7 +839,7 @@ const DATA = {
       ],
     },
 
-    /* ================= 高尿酸血症 ================= 高尿酸血症・痛風の治療ガイドライン 第3版（2019） */
+    /* ================= 高尿酸血症 ================= 高尿酸血症・痛風の治療ガイドライン 第3版（2018年、2022年追補版） */
     gout: {
       name: '高尿酸血症',
       targets: [
@@ -822,25 +873,37 @@ const DATA = {
       ],
       take: [
         { key: 'water', priority: 95, kidneyHide: true, text: '水・お茶（無糖）をこまめに' },
-        { key: 'dairy_plain', priority: 85, kidneyHide: true, text: '牛乳・ヨーグルト（乳製品は尿酸を下げやすい）' },
-        { key: 'vegetables', priority: 80, kidneyHide: true, text: '野菜・海藻・きのこ・いも（尿酸を出しやすくする）' },
+        { key: 'dairy_plain', priority: 85, kidneyHide: true, text: '牛乳・ヨーグルト（尿酸を下げるといわれています）' },
+        { key: 'vegetables', priority: 80, kidneyHide: true, text: '野菜・海藻・きのこ・いも（尿酸が出やすくなるといわれています）' },
         { key: 'low_purine_protein', priority: 70, text: '卵・豆腐・乳製品など、プリン体の少ないたんぱく質' },
       ],
     },
 
-    /* ================= 鉄欠乏性貧血 ================= 日本人の食事摂取基準（鉄の推奨量） */
+    /* ================= 鉄欠乏性貧血 ================= 日本人の食事摂取基準（2025年版）の鉄の推奨量 */
     ida: {
       name: '鉄欠乏性貧血',
-      // 鉄の推奨量（成人）。性別と月経の有無で表示が変わります
+      // 鉄の推奨量（mg/日）。年齢・性別・月経の有無で、あてはまる1つの値を表示します。
+      //   from … 「この年齢以上」。下の行の from になるまで、その値を使います。
+      //   例：男性 18〜29歳 7.0／30〜49歳 7.5／50〜74歳 7.0／75歳以上 6.5
       iron: {
-        male: '1日 7.0〜7.5mg',
-        femaleMenstruating: '1日 10.0〜10.5mg',
-        femaleNot: '1日 6.0〜6.5mg',
-        noteMale: '成人男性の推奨量',
-        noteFemaleMenstruating: '月経のある成人女性の推奨量',
-        noteFemaleNot: '月経のない成人女性の推奨量',
-        unknown: '成人男性 7.0〜7.5mg／月経のある女性 10.0〜10.5mg／月経のない女性 6.0〜6.5mg',
+        male:               [{ from: 18, mg: 7.0 }, { from: 30, mg: 7.5 }, { from: 50, mg: 7.0 }, { from: 75, mg: 6.5 }],
+        femaleMenstruating: [{ from: 18, mg: 10.0 }, { from: 30, mg: 10.5 }],   // 18〜29歳 10.0／30〜64歳 10.5
+        femaleNot:          [{ from: 18, mg: 6.0 }, { from: 75, mg: 5.5 }],     // 18〜74歳 6.0／75歳以上 5.5
+        menstruationMaxAge: 64,   // 65歳以上は基準に「月経あり」の区分がないので、月経なしの値を使います
+        minAge: 18,               // これより若い方は値を出さず、下の under18 を表示します
+        // 年齢が入っていないときは、幅で表示します
+        rangeMale: '1日 6.5〜7.5mg',
+        rangeFemaleMenstruating: '1日 10.0〜10.5mg',
+        rangeFemaleNot: '1日 5.5〜6.0mg',
+        noteMale: '男性の推奨量',
+        noteFemaleMenstruating: '月経のある女性の推奨量。月経の量が多い方は、さらに必要なことがあります',
+        noteFemaleNot: '月経のない女性の推奨量',
+        noteNoAge: '年齢を入れると、年齢に合う値を表示します',
+        unknown: '男性 6.5〜7.5mg／月経のある女性 10.0〜10.5mg／月経のない女性 5.5〜6.0mg',
         noteUnknown: '性別を選ぶと、あてはまる値だけを表示します',
+        under18: '18歳未満は年齢によって変わります',
+        noteUnder18: '医師・管理栄養士に確認してください',
+        source: '日本人の食事摂取基準2025年版',
       },
       targets: [],  // 鉄の行はプログラムが上の iron から作ります
       points: [
@@ -853,22 +916,22 @@ const DATA = {
           body: '肉・魚の「ヘム鉄」は体に吸収されやすく、野菜・大豆・海藻の「非ヘム鉄」は、ビタミンC（野菜・果物・いも）や肉・魚と一緒にとると吸収が高まります。' },
         { key: 'ida_tea', priority: 75,
           title: '食事中・食後すぐのお茶・コーヒーは控えめに',
-          body: '濃いお茶・コーヒー・紅茶のタンニンは鉄の吸収をさまたげます。飲むなら食事と時間をずらすか、麦茶や水に。' },
+          body: '濃いお茶・コーヒー・紅茶の渋みの成分（タンニン）は、鉄の吸収をさまたげます。飲むなら食後1時間ほどあけるか、麦茶や水にしましょう。' },
         { key: 'ida_regular', priority: 60,
           title: '3食きちんと、たんぱく質を毎食',
-          body: '欠食や極端なダイエットは鉄不足のもと。毎食、肉・魚・卵・大豆製品のどれかをとりましょう。' },
+          body: '食事を抜いたり、無理なダイエットをしたりすると、鉄が不足します。毎食、肉・魚・卵・大豆製品のどれかをとりましょう。' },
       ],
       notices: [
-        { key: 'ida_supplement', text: '鉄剤が出ている場合は、食事は補助です。鉄剤は医師の指示どおりに続けてください。' },
+        { key: 'ida_supplement', text: '鉄剤が出ている場合は、食事は補助です。鉄剤は医師・薬剤師の指示どおりに続けてください。' },
       ],
       avoid: [
         { key: 'tea_with_meal', priority: 90, text: '食事中・食後すぐの濃いお茶・コーヒー・紅茶' },
-        { key: 'skipping_meals', priority: 80, text: '欠食・極端なダイエット' },
+        { key: 'skipping_meals', priority: 80, text: '食事を抜くこと・無理なダイエット' },
         { key: 'instant', priority: 50, text: 'インスタント食品や菓子パンだけの食事' },
       ],
       take: [
         { key: 'ida_red_meat', priority: 95, text: '赤身の肉（牛もも・ヒレ、豚ヒレ）' },
-        { key: 'ida_liver', priority: 90, text: 'レバー（鉄がとても多い。週1回くらい）' },
+        { key: 'ida_liver', priority: 90, text: 'レバー（少量を週1回まで。妊娠中・妊娠を希望する方は控える）' },
         { key: 'ida_red_fish', priority: 88, text: '赤身の魚（かつお・まぐろ・いわし）' },
         { key: 'ida_clam', priority: 85, text: 'あさり・しじみ（缶詰やみそ汁でも）' },
         { key: 'ida_greens', priority: 80, kidneyHide: true, text: '小松菜・ほうれん草・枝豆' },
@@ -878,16 +941,20 @@ const DATA = {
       ],
     },
 
-    /* ================= 低アルブミン血症 ================= 低栄養の一般的な目安（要確認） */
+    /* ================= 低アルブミン血症 ================= 低栄養の一般的な目安（ESPEN の高齢者栄養ガイドラインなど。要確認） */
     hypoalb: {
       name: '低アルブミン血症',
-      // 今の体重1kgあたりの目安。energyPerKg は「しっかり食べる」ときのエネルギー、proteinPerKg はたんぱく質
-      calc: { energyPerKg: [30, 35], proteinPerKg: [1.0, 1.2] },
+      // 体重1kgあたりの目安。energyPerKg は「しっかり食べる」ときのエネルギー、proteinPerKg はたんぱく質。
+      // ふつうは「今の体重」で計算します。
+      // BMI が obeseBmi 以上の方は、今の体重だと多くなりすぎるため「目標体重」で計算します（当院のルール。要確認）。
+      calc: { energyPerKg: [30, 35], proteinPerKg: [1.0, 1.2], obeseBmi: 25,
+              obeseNote: 'BMI 25以上の方は目標体重で計算',
+              needAge: '年齢を入れると表示されます（BMI 25以上の方は目標体重で計算するため）' },
       targets: [],  // エネルギー・たんぱく質の行はプログラムが上の calc から作ります
       points: [
         { key: 'hypoalb_energy_protein', priority: 95,
           title: 'エネルギーとたんぱく質をしっかりとる',
-          body: '毎食、肉・魚・卵・大豆製品・乳製品のどれかを主菜に。ごはん・パン・めんも抜かずに食べて、体重が減らないようにしましょう。',
+          body: '毎食、肉・魚・卵・大豆製品・乳製品のどれかをおかずに。ごはん・パン・めんも抜かずに食べて、体重が減らないようにしましょう。',
           kidneyBody: 'エネルギーは十分にとり、体重が減らないようにしましょう。たんぱく質の種類と量は医師の指示に従ってください。' },
         { key: 'hypoalb_small_frequent', priority: 85,
           title: '1回に食べられる量が少ないときは、回数を増やす',
@@ -900,14 +967,14 @@ const DATA = {
         { key: 'hypoalb_cause', text: '低アルブミン血症は原因の確認が大切です。医師の説明に従ってください。' },
       ],
       avoid: [
-        { key: 'skipping_meals', priority: 90, text: '食事を抜くこと（欠食）' },
+        { key: 'skipping_meals', priority: 90, text: '食事を抜くこと' },
         { key: 'veg_only', priority: 80, text: '野菜や汁物だけで終わる食事、おかずの少ない食事' },
-        { key: 'self_restriction', priority: 70, text: '自分の判断での食事制限（糖質制限など）' },
+        { key: 'self_restriction', priority: 70, text: '自分の判断で主食をぬくこと（糖質は1日130g以上が目安。ごはんなら毎食1杯）' },
       ],
       take: [
         { key: 'hypoalb_meat_fish', priority: 95, text: '肉・魚（毎食、手のひら1枚分くらい）', kidneyText: '肉・魚（量は医師の指示に従って）' },
         { key: 'hypoalb_egg', priority: 90, text: '卵（1日1〜2個）', kidneyText: '卵' },
-        { key: 'hypoalb_dairy', priority: 88, text: '牛乳・ヨーグルト・チーズ' },
+        { key: 'hypoalb_dairy', priority: 88, text: '牛乳・ヨーグルト・チーズ（間食にも）' },
         { key: 'soy', priority: 80, text: '豆腐・納豆・豆乳などの大豆製品' },
         { key: 'hypoalb_energy_add', priority: 70, text: 'ごはん・いも・油を使った料理でエネルギーを足す' },
       ],
@@ -985,6 +1052,12 @@ const DATA = {
       id: 'dm_hypoalb_snack',
       all: ['dm', 'hypoalb'],
       removePoints: ['hypoalb_snacks'],
+      // 具体的な食品の例が必ず紙に出るように、「とりたい食品」にも入れます（優先度を高くしてあります）
+      removeTake: ['dairy_plain', 'hypoalb_dairy'],
+      addTake: [
+        { key: 'combo_snack_food', priority: 93, consult: true,
+          text: '間食は甘くないものを（無糖ヨーグルト・チーズ・牛乳・ゆで卵・茶わん蒸し）' },
+      ],
       addPoints: [
         { key: 'combo_snack', priority: 80, consult: true,
           title: '間食は、甘くないたんぱく質のものを',
@@ -994,7 +1067,7 @@ const DATA = {
   ],
 
   /* ---- 「相談」の印の説明（印刷に載る） ---- */
-  consultLegend: '「相談」の印がついた項目は、病気が重なるため医師・管理栄養士にご相談ください。',
+  consultLegend: '「相談」の印がついた項目は、医師・管理栄養士にご相談ください。',
   estimateNote: '数字はすべて目安です。体調や治療の内容によって変わります。',
 };
 /* ===== データはここまで ===== */
@@ -1086,11 +1159,20 @@ const DATA = {
         act,
       };
     }
+    // 低アルブミン血症：ふつうは今の体重で計算。BMI 25以上の方は目標体重で計算する
     const ha = DATA.diseases.hypoalb;
     if (input.selected.includes('hypoalb') && input.weight) {
       const e = ha.calc.energyPerKg, p = ha.calc.proteinPerKg;
-      c.hypoalbEnergy = { low: roundTo(input.weight * e[0], 50), high: roundTo(input.weight * e[1], 50), perKg: e };
-      c.protein = { low: roundTo(input.weight * p[0], 5), high: roundTo(input.weight * p[1], 5), perKg: p };
+      const obese = c.bmi !== null && c.bmi >= ha.calc.obeseBmi;
+      let basis = null;   // 計算のもとにする体重（low〜high）
+      if (!obese) basis = { low: input.weight, high: input.weight, kind: 'current' };
+      else if (c.tw) basis = { low: c.tw.low, high: c.tw.high, kind: 'target' };
+      else c.hypoalbNeedAge = true;   // 目標体重の計算に年齢が必要
+      if (basis) {
+        c.hypoalbBasis = basis;
+        c.hypoalbEnergy = { low: roundTo(basis.low * e[0], 50), high: roundTo(basis.high * e[1], 50), perKg: e };
+        c.protein = { low: roundTo(basis.low * p[0], 5), high: roundTo(basis.high * p[1], 5), perKg: p };
+      }
     }
     return c;
   }
@@ -1127,6 +1209,7 @@ const DATA = {
       if (it.kidneyBody) o.body = it.kidneyBody;
       if (it.kidneyText) o.text = it.kidneyText;
       if (it.kidneyValue) o.value = it.kidneyValue;
+      if (it.kidneyNote) o.note = it.kidneyNote;
       return o;
     });
   }
@@ -1201,13 +1284,29 @@ const DATA = {
       const kidneyReplaced = input.kidney && p.kidneyBody;
       if (input.sex === 'male' && p.bodyMale && !kidneyReplaced) o.body = p.bodyMale;
       if (input.sex === 'female' && p.bodyFemale && !kidneyReplaced) o.body = p.bodyFemale;
-      // 体重のポイントは BMI で文章が変わる
+      // 体重のポイントは BMI と年齢で文章が変わる
       if (p.key === 'weight' && p.shared) {
         const kind = c.bmiClass ? c.bmiClass.kind : null;
-        if (kind === 'high') {
-          o.title = p.titleHigh; o.body = p.bodyHigh; o.priority = p.priority + 20;
-          const kg = fix1(input.weight * 0.03) + '〜' + fix1(input.weight * 0.05) + 'kg';
-          o.body = o.body.replace('{kg}', kg);
+        const el = DATA.elderly;
+        const old = input.age !== null && input.age >= el.age;
+        const oldOld = input.age !== null && input.age >= el.oldOldAge;
+        // 減らす量の目安（今の体重の a〜b %）を「2.3〜3.8kg」の形にする
+        const kgOf = (pc) => {
+          const a = fix1(input.weight * pc[0] / 100), b = fix1(input.weight * pc[1] / 100);
+          return (a === b ? a : a + '〜' + b) + 'kg';
+        };
+        if (kind === 'high' && oldOld) {
+          o.title = p.titleHighOldOld; o.body = input.kidney ? p.kidneyBodyHighOldOld : p.bodyHighOldOld;
+          o.priority = p.priority + 20; o.consult = true; o.frailty = true;
+        } else if (kind === 'high' && old) {
+          o.title = p.titleHighOld; o.priority = p.priority + 20; o.frailty = true;
+          o.body = (input.kidney ? p.kidneyBodyHighOld : p.bodyHighOld).replace('{kg}', kgOf(p.highOldPercent));
+        } else if (kind === 'high') {
+          const very = c.bmi >= p.veryHighBmi;
+          o.title = p.titleHigh; o.priority = p.priority + 20;
+          o.body = (very ? p.bodyVeryHigh : p.bodyHigh).replace('{kg}', kgOf(very ? p.veryHighPercent : p.highPercent));
+        } else if (old && c.bmi !== null && c.bmi < el.bmiLow) {
+          o.title = p.titleThinOld; o.body = p.bodyThinOld; o.priority = p.priority + 15; o.frailty = true;
         } else if (kind === 'normal') {
           o.title = p.titleNormal; o.body = p.bodyNormal; o.priority = p.priority - 20;
         } else if (kind === 'low') {
@@ -1225,6 +1324,11 @@ const DATA = {
     avoid = applyKidney(mergeByKey(avoid), input.kidney).sort(byPriority).slice(0, DATA.maxFoods);
     take = applyKidney(mergeByKey(take), input.kidney).sort(byPriority).slice(0, DATA.maxFoods);
     notices = applyKidney(mergeByKey(notices), input.kidney);
+
+    // 65歳以上の方には、フレイル予防の一言を必ず出す（体重のポイントに同じ内容が出ているときは省く）
+    if (sel.length && input.age !== null && input.age >= DATA.elderly.age && !points.some((p) => p.frailty)) {
+      notices.unshift({ key: 'frailty', text: input.kidney ? DATA.elderly.kidneyNotice : DATA.elderly.notice });
+    }
 
     const hasConsult = energyConflict || points.some((p) => p.consult) || avoid.some((f) => f.consult) || take.some((f) => f.consult);
     return { targets: targetList, points, avoid, take, notices, energyConflict, hasConsult };
@@ -1245,14 +1349,17 @@ const DATA = {
     };
 
     // BMI
-    if (c.bmi !== null) row('今のBMI', esc(fix1(c.bmi)) + '　' + esc(c.bmiClass.label), null, { order: 1 });
+    const isOld = input.age !== null && input.age >= DATA.elderly.age;
+    if (c.bmi !== null) row('今のBMI', esc(fix1(c.bmi)) + '　' + esc(c.bmiClass.label), isOld ? DATA.elderly.bmiNote : null, { order: 1 });
     else row('今のBMI', miss('身長と体重を入れると表示されます'), null, { order: 1 });
 
     // 目標体重
     if (c.tw) {
+      const tw = DATA.targetWeight;
       const v = c.tw.isRange ? fix1(c.tw.low) + '〜' + fix1(c.tw.high) + ' kg' : fix1(c.tw.low) + ' kg';
       const f = c.tw.isRange ? '身長(m)² × ' + c.tw.factors[0] + '〜' + c.tw.factors[1] : '身長(m)² × ' + c.tw.factors[0];
-      row('目標体重', esc(v), f + '（' + (input.age >= DATA.targetWeight.ageCut ? DATA.targetWeight.ageCut + '歳以上' : DATA.targetWeight.ageCut + '歳未満') + '）', { order: 2 });
+      const ageNote = input.age >= tw.oldOldAge ? tw.oldOldNote : (input.age >= tw.ageCut ? tw.ageCut + '歳以上' : tw.ageCut + '歳未満');
+      row('目標体重', esc(v), f + '（' + ageNote + '）', { order: 2 });
     } else {
       row('目標体重', miss('年齢と身長を入れると表示されます'), null, { order: 2 });
     }
@@ -1264,7 +1371,7 @@ const DATA = {
       const twText = c.tw.isRange ? fix1(c.tw.low) + '〜' + fix1(c.tw.high) + 'kg' : fix1(c.tw.low) + 'kg';
       const coef = e.act.max ? e.act.min + '〜' + e.act.max + ' kcal' : e.act.min + ' kcal以上';
       const conflictNames = ['dm', 'dl'].filter((d) => input.selected.includes(d)).map((d) => DATA.diseases[d].name).join('・');
-      const label = model.energyConflict ? '1日のエネルギー\n（' + conflictNames + 'の考え方）' : '1日のエネルギー';
+      const label = model.energyConflict ? '1日のエネルギー\n（' + conflictNames + '）' : '1日のエネルギー';
       row(label, esc(v), '目標体重 ' + twText + ' × ' + coef + '（' + e.act.short + '）', { order: 3, consult: model.energyConflict });
     } else {
       const need = [];
@@ -1275,19 +1382,26 @@ const DATA = {
 
     // 低アルブミン血症のエネルギー・たんぱく質
     if (input.selected.includes('hypoalb')) {
+      const hc = DATA.diseases.hypoalb.calc;
+      const b = c.hypoalbBasis;
+      // 計算のもとにした体重の説明（例：「今の体重 48.0kg」「目標体重 63.6kg」）
+      const basisText = !b ? '' : (b.kind === 'current' ? '今の体重 ' + fix1(b.low) + 'kg'
+        : '目標体重 ' + (b.low === b.high ? fix1(b.low) : fix1(b.low) + '〜' + fix1(b.high)) + 'kg');
+      const basisTail = b && b.kind === 'target' ? '（' + hc.obeseNote + '）' : '';
+      const missText = c.hypoalbNeedAge ? hc.needAge : '体重を入れると表示されます';
       if (c.hypoalbEnergy) {
         const h = c.hypoalbEnergy;
-        row(model.energyConflict ? '1日のエネルギー\n（低アルブミン血症の考え方）' : 'しっかり食べる目安',
-          esc('約 ' + fmt(h.low) + '〜' + fmt(h.high) + ' kcal'), '今の体重 ' + fix1(input.weight) + 'kg × ' + h.perKg[0] + '〜' + h.perKg[1] + ' kcal', { order: 4, consult: model.energyConflict });
+        row(model.energyConflict ? '1日のエネルギー\n（低アルブミン血症）' : 'しっかり食べる目安',
+          esc('約 ' + fmt(h.low) + '〜' + fmt(h.high) + ' kcal'), basisText + ' × ' + h.perKg[0] + '〜' + h.perKg[1] + ' kcal' + basisTail, { order: 4, consult: model.energyConflict });
       } else {
-        row('しっかり食べる目安', miss('体重を入れると表示されます'), null, { order: 4 });
+        row('しっかり食べる目安', miss(missText), null, { order: 4 });
       }
       if (!input.kidney) {
         if (c.protein) {
           const p = c.protein;
-          row('たんぱく質', esc('1日 約 ' + p.low + '〜' + p.high + ' g'), '今の体重 ' + fix1(input.weight) + 'kg × ' + p.perKg[0].toFixed(1) + '〜' + p.perKg[1].toFixed(1) + ' g', { order: 5 });
+          row('たんぱく質', esc('1日 約 ' + p.low + '〜' + p.high + ' g'), basisText + ' × ' + p.perKg[0].toFixed(1) + '〜' + p.perKg[1].toFixed(1) + ' g' + basisTail, { order: 5 });
         } else {
-          row('たんぱく質', miss('体重を入れると表示されます'), null, { order: 5 });
+          row('たんぱく質', miss(missText), null, { order: 5 });
         }
       }
     }
@@ -1296,15 +1410,37 @@ const DATA = {
     const order = { salt: 10, cholesterol: 11, fiber: 12, purine: 13, water: 14, alcohol: 20 };
     model.targets.forEach((t) => row(t.label, esc(t.value), t.note, { order: order[t.key] || 15 }));
 
-    // 鉄（性別と月経で変わる）
+    // 飽和脂肪酸（脂質異常症）：1日のエネルギー × 7% ÷ 9kcal で g の目安を出す
+    if (input.selected.includes('dl')) {
+      const sf = DATA.diseases.dl.satfat;
+      if (c.energy) {
+        const g = (kcal) => Math.round(kcal * sf.percent / 100 / sf.kcalPerGram);
+        const lo = g(c.energy.low), hi = c.energy.high ? g(c.energy.high) : null;
+        const v = hi === null ? '1日 約 ' + lo + ' g 未満（' + fmt(c.energy.low) + ' kcalのとき）'
+          : '1日 約 ' + (lo === hi ? lo : lo + '〜' + hi) + ' g 未満';
+        row(sf.label, esc(v), sf.note, { order: 11.5 });
+      } else {
+        row(sf.label, esc(sf.valueNoEnergy), sf.noteNoEnergy, { order: 11.5 });
+      }
+    }
+
+    // 鉄（年齢・性別・月経で変わる）
     if (input.selected.includes('ida')) {
       const ir = DATA.diseases.ida.iron;
-      let v, n;
-      if (input.sex === 'male') { v = ir.male; n = ir.noteMale; }
-      else if (input.sex === 'female' && input.menstruation) { v = ir.femaleMenstruating; n = ir.noteFemaleMenstruating; }
-      else if (input.sex === 'female') { v = ir.femaleNot; n = ir.noteFemaleNot; }
-      else { v = ir.unknown; n = ir.noteUnknown; }
-      row('鉄', esc(v), n + '（日本人の食事摂取基準）', { order: 16 });
+      // 年齢に合う値を表から探す（from が年齢以下のうち、いちばん下の行）
+      const pick = (table) => { let mg = null; table.forEach((r) => { if (input.age >= r.from) mg = r.mg; }); return mg; };
+      const src = '（' + ir.source + '）';
+      if (input.age !== null && input.age < ir.minAge) {
+        row('鉄', esc(ir.under18), ir.noteUnder18, { order: 16 });
+      } else if (!input.sex) {
+        row('鉄', esc(ir.unknown), ir.noteUnknown + src, { order: 16 });
+      } else {
+        const mens = input.sex === 'female' && input.menstruation && (input.age === null || input.age <= ir.menstruationMaxAge);
+        const kind = input.sex === 'male' ? 'Male' : (mens ? 'FemaleMenstruating' : 'FemaleNot');
+        const table = ir[kind.charAt(0).toLowerCase() + kind.slice(1)];
+        if (input.age === null) row('鉄', esc(ir['range' + kind]), ir['note' + kind] + '。' + ir.noteNoAge + src, { order: 16 });
+        else row('鉄', esc('1日 ' + pick(table).toFixed(1) + 'mg'), ir['note' + kind] + src, { order: 16 });
+      }
     }
 
     rows.sort((a, b) => a.order - b.order);
@@ -1349,9 +1485,14 @@ const DATA = {
     }
 
     // 注意（病名ごと）と「相談」の説明
-    const notes = model.notices.map((n) => '<div class="notice">' + esc(n.text) + '</div>');
-    if (model.hasConsult) notes.push('<div class="notice">' + consultMark() + ' ' + esc(DATA.consultLegend) + '</div>');
-    if (notes.length) h.push('<section class="notices">' + notes.join('') + '</section>');
+    // （紙の長さを節約するため、1つの箱にまとめて出します）
+    const notes = model.notices.map((n) => esc(n.text));
+    if (model.hasConsult) notes.push(consultMark() + ' ' + esc(DATA.consultLegend));
+    if (notes.length) {
+      const bul = notes.length > 1 ? '<span class="bul">・</span>' : '';
+      h.push('<section class="notices"><div class="notice">' +
+        notes.map((t) => '<div class="notice-line">' + bul + t + '</div>').join('') + '</div></section>');
+    }
 
     // スタッフのひとこと
     h.push('<section class="staff-section"><h3>スタッフからのひとこと</h3>' +
